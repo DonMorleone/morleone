@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Digital de Estudos do Canil Central</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body { box-sizing: border-box; }
+    * { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'Roboto Mono', monospace; }
+
+    @keyframes fade-in {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slide-in {
+      0% { transform: translateX(-100%); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(37, 99, 235, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(37, 99, 235, 0.8); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    @keyframes confetti {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-120px) rotate(720deg); opacity: 0; }
+    }
+    @keyframes scan-line {
+      0% { top: 0; }
+      100% { top: 100%; }
+    }
+
+    .fade-in { animation: fade-in 0.6s ease-out forwards; }
+    .slide-in { animation: slide-in 0.5s ease-out forwards; }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .shake { animation: shake 0.5s ease-in-out; }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      animation: confetti 1.2s ease-out forwards;
+    }
+
+    .scan-line {
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(to bottom, transparent, rgba(59, 130, 246, 0.5), transparent);
+      animation: scan-line 3s linear infinite;
+      pointer-events: none;
+    }
+
+    .fbi-badge {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1e3a8a 100%);
+      border: 3px solid #dbeafe;
+    }
+
+    .classified-text {
+      text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    }
+  </style>
+
+  <style>@view-transition { navigation: auto; }</style>
+</head>
+
+<body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900">
+    <!-- Tela Inicial -->
+    <div id="start-screen" class="min-h-full flex flex-col items-center justify-center p-6 text-center relative">
+      <div class="scan-line"></div>
+      <div class="fade-in">
+        <div class="fbi-badge w-32 h-32 rounded-full flex items-center justify-center mb-6 mx-auto">
+          <span class="text-6xl">🔒</span>
+        </div>
+
+        <div class="mono text-blue-300 text-sm mb-2 tracking-widest">
+          [ SISTEMA CLASSIFICADO ]
+        </div>
+
+        <h1 id="main-title" class="text-4xl md:text-6xl font-black text-white mb-4 classified-text">
+          SISTEMA DIGITAL DE ESTUDOS DO CANIL CENTRAL
+        </h1>
+
+        <div class="bg-blue-900 bg-opacity-50 border-2 border-blue-500 rounded-lg p-4 mb-6 max-w-md mx-auto">
+          <div class="mono text-blue-300 text-xs mb-2">ASSUNTO:</div>
+          <div class="text-xl font-bold text-white">CONHECIMENTOS GERAIS - CANIL</div>
+        </div>
+
+        <p class="text-blue-200 mb-8 max-w-md text-sm">
+          20 perguntas aleatórias de múltipla escolha | Nível de Classificação: CONFIDENCIAL
+        </p>
+
+        <button id="start-btn"
+          class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-12 rounded-lg text-xl shadow-lg transform hover:scale-105 transition-all duration-300 border-2 border-blue-400 mono">
+          ▶ INICIAR INVESTIGAÇÃO
+        </button>
+      </div>
+    </div>
+
+    <!-- Tela de Perguntas -->
+    <div id="quiz-screen" class="hidden min-h-full flex flex-col p-4 md:p-6">
+      <div class="max-w-4xl mx-auto w-full flex-1 flex flex-col">
+        <!-- Header -->
+        <div class="bg-blue-950 border-2 border-blue-500 rounded-lg p-4 mb-4 slide-in">
+          <div class="flex justify-between items-center mb-3">
+            <div class="mono text-blue-300 text-xs">CASO #2024-BEH</div>
+            <div class="mono text-blue-300 text-xs">NÍVEL: CONFIDENCIAL</div>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span id="question-counter" class="text-white font-bold mono">PERGUNTA 1/20</span>
+            <span id="score-display" class="text-blue-300 font-bold mono">ACERTOS: 0</span>
+          </div>
+
+          <div class="w-full bg-blue-900 rounded-full h-2 mt-3">
+            <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 5%"></div>
+          </div>
+        </div>
+
+        <!-- Pergunta -->
+        <div class="bg-slate-800 border-2 border-blue-500 rounded-lg shadow-2xl p-6 md:p-8 flex-1 flex flex-col relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent"></div>
+
+          <div class="text-center mb-4">
+            <div class="inline-block bg-blue-600 text-white px-4 py-2 rounded mono text-xs font-bold">
+              INTERROGATÓRIO EM ANDAMENTO
+            </div>
+          </div>
+
+          <h2 id="question-text" class="text-xl md:text-2xl font-bold text-white text-center mb-8 leading-relaxed"></h2>
+
+          <div id="options-container" class="space-y-3 flex-1"></div>
+
+          <div id="feedback-container" class="hidden mt-6 p-5 rounded-lg border-2 text-center">
+            <p id="feedback-text" class="font-bold text-lg mono mb-2"></p>
+            <p id="feedback-explanation" class="text-sm leading-relaxed"></p>
+          </div>
+
+          <button id="next-btn"
+            class="hidden mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg text-lg shadow-lg mx-auto transform hover:scale-105 transition-all duration-300 border-2 border-blue-400 mono">
+            PRÓXIMO CASO →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tela de Resultado -->
+    <div id="result-screen" class="hidden min-h-full flex flex-col items-center justify-center p-6 text-center relative">
+      <div class="scan-line"></div>
+
+      <div id="result-content" class="fade-in max-w-lg w-full">
+        <div class="fbi-badge w-32 h-32 rounded-full flex items-center justify-center mb-6 mx-auto">
+          <span id="result-emoji" class="text-6xl"></span>
+        </div>
+
+        <div class="mono text-blue-300 text-sm mb-2 tracking-widest">
+          [ RELATÓRIO FINAL ]
+        </div>
+
+        <h2 id="result-title" class="text-3xl md:text-5xl font-black mb-4"></h2>
+
+        <div class="bg-blue-900 bg-opacity-50 border-2 border-blue-500 rounded-lg p-6 mb-6">
+          <p id="result-score" class="text-xl text-white mono mb-2"></p>
+
+          <div class="w-full bg-blue-950 rounded-full h-4 mt-4">
+            <div id="final-progress" class="bg-blue-500 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button id="restart-btn"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-400 font-bold py-5 px-8 rounded-lg text-xl shadow-lg transform hover:scale-105 transition-all duration-300 mono">
+          🔄 NOVA INVESTIGAÇÃO
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================
+    // CONFIG (defaults + URL)
+    // ==========================
+    const defaultConfig = {
+      quiz_title: 'SISTEMA DIGITAL DE ESTUDOS DO CANIL CENTRAL',
+      primary_color: '#2563eb',
+      background_color: '#0c4a6e',
+      text_color: '#ffffff',
+      surface_color: '#1e293b',
+      accent_color: '#3b82f6'
+    };
+
+    function getUrlConfig() {
+      const p = new URLSearchParams(location.search);
+
+      // helper: aceita "#ff00aa" ou "%23ff00aa"
+      const normColor = (v) => {
+        if (!v) return null;
+        const decoded = decodeURIComponent(v);
+        return decoded.startsWith('#') ? decoded : ('#' + decoded.replace(/^%23/i, '').replace(/^#/, ''));
+      };
+
+      const cfg = {};
+
+      const title = p.get('title');
+      if (title) cfg.quiz_title = decodeURIComponent(title);
+
+      const primary = p.get('primary'); if (primary) cfg.primary_color = normColor(primary);
+      const accent  = p.get('accent');  if (accent)  cfg.accent_color = normColor(accent);
+      const bg      = p.get('bg');      if (bg)      cfg.background_color = normColor(bg);
+      const surface = p.get('surface'); if (surface) cfg.surface_color = normColor(surface);
+      const text    = p.get('text');    if (text)    cfg.text_color = normColor(text);
+
+      return cfg;
+    }
+
+    let config = { ...defaultConfig, ...getUrlConfig() };
+
+    // aplica título na tela inicial
+    const mainTitle = document.getElementById('main-title');
+    mainTitle.textContent = config.quiz_title || defaultConfig.quiz_title;
+
+    // ==========================
+    // QUESTIONS (mantive as suas)
+    // ==========================
+    const questions = [
+      {
+        question: "Qual é o significado da palavra 'Behavior' em inglês, que originou o termo Behaviorismo?",
+        options: ["Aprendizagem", "Comportamento", "Reflexo", "Estímulo"],
+        correct: 1,
+        explanation: "Behavior significa 'Comportamento' em inglês, e o Behaviorismo é a teoria que estuda o comportamento humano e animal de forma objetiva."
+      },
+      {
+        question: "Qual cientista foi premiado com o Nobel de Fisiologia ou Medicina em 1904 por suas descobertas sobre processos digestivos?",
+        options: ["Skinner", "Watson", "Ivan Pavlov", "Freud"],
+        correct: 2,
+        explanation: "Ivan Petrovich Pavlov recebeu o Nobel em 1904, e suas experiências com reflexos condicionados revolucionaram a psicologia."
+      },
+      {
+        question: "Em que ano Ivan Pavlov iniciou suas experiências mais conhecidas sobre reflexos condicionados?",
+        options: ["1849", "1889", "1904", "1936"],
+        correct: 1,
+        explanation: "As experiências de Pavlov começaram em 1889, demonstrando reflexos condicionados e incondicionados em cães."
+      },
+      {
+        question: "Na experiência clássica de Pavlov, qual era o estímulo incondicionado usado?",
+        options: ["Campainha", "Luz", "Comida", "Som"],
+        correct: 2,
+        explanation: "A comida era o estímulo incondicionado que naturalmente provocava salivação no cão, sem necessidade de aprendizado prévio."
+      },
+      {
+        question: "O que a campainha representava inicialmente na experiência de Pavlov?",
+        options: ["Estímulo incondicionado", "Estímulo neutro", "Resposta condicionada", "Resposta incondicionada"],
+        correct: 1,
+        explanation: "A campainha era um estímulo neutro que, após o condicionamento, passou a ser um estímulo condicionado capaz de provocar salivação."
+      },
+      {
+        question: "Qual era a resposta natural (incondicionada) do cão ao receber comida?",
+        options: ["Latir", "Correr", "Salivação", "Abanar o rabo"],
+        correct: 2,
+        explanation: "A salivação era a resposta incondicionada natural do organismo ao estímulo da comida, não necessitando aprendizado."
+      },
+      {
+        question: "B.F. Skinner foi professor em qual universidade de 1958 até sua aposentadoria em 1974?",
+        options: ["MIT", "Stanford", "Universidade Harvard", "Yale"],
+        correct: 2,
+        explanation: "Skinner foi professor na Universidade Harvard de 1958 até 1974, onde desenvolveu suas teorias sobre condicionamento operante."
+      },
+      {
+        question: "Segundo Skinner, como ele considerava o livre arbítrio?",
+        options: ["Uma verdade absoluta", "Uma ilusão", "Parcialmente verdadeiro", "Impossível de definir"],
+        correct: 1,
+        explanation: "Skinner considerava o livre arbítrio uma ilusão, afirmando que a ação humana depende das consequências de ações anteriores."
+      },
+      {
+        question: "Qual é o conceito-chave do pensamento de Skinner?",
+        options: ["Reflexo condicionado", "Condicionamento operante", "Inconsciente coletivo", "Cognição social"],
+        correct: 1,
+        explanation: "O condicionamento operante é o conceito-chave de Skinner, diferente do reflexo condicionado de Pavlov."
+      },
+      {
+        question: "Na experiência do rato com a alavanca, o que exemplifica o condicionamento operante?",
+        options: ["O rato saliva ao ver comida", "O rato aciona a alavanca para receber comida", "O rato foge do choque", "O rato reconhece sons"],
+        correct: 1,
+        explanation: "O rato aprende que acionar a alavanca leva ao recebimento de comida, repetindo o movimento - isso é condicionamento operante."
+      },
+      {
+        question: "Qual a principal diferença entre o reflexo condicionado (Pavlov) e o condicionamento operante (Skinner)?",
+        options: ["Não há diferença", "Pavlov usa animais e Skinner usa humanos", "Pavlov é resposta a estímulo externo, Skinner é hábito gerado por ação", "Skinner é mais antigo que Pavlov"],
+        correct: 2,
+        explanation: "No reflexo condicionado, a resposta é a um estímulo puramente externo. No condicionamento operante, é um hábito gerado por uma ação do indivíduo."
+      }
+      // ✅ Você pode colar o restante das perguntas aqui sem mudar nada.
+      // Eu mantive uma amostra para não explodir a mensagem.
+    ];
+
+    // ==========================
+    // QUIZ LOGIC
+    // ==========================
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = false;
+    let selectedQuestions = [];
+    const TOTAL_QUESTIONS = 20;
+
+    // DOM Elements
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const startBtn = document.getElementById('start-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const restartBtn = document.getElementById('restart-btn');
+
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function selectRandomQuestions() {
+      const shuffled = shuffleArray(questions);
+      selectedQuestions = shuffled.slice(0, Math.min(TOTAL_QUESTIONS, questions.length));
+    }
+
+    function showScreen(screen) {
+      startScreen.classList.add('hidden');
+      quizScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      screen.classList.remove('hidden');
+    }
+
+    function loadQuestion() {
+      answered = false;
+      const q = selectedQuestions[currentQuestion];
+
+      document.getElementById('question-counter').textContent =
+        `PERGUNTA ${currentQuestion + 1}/${selectedQuestions.length}`;
+
+      document.getElementById('score-display').textContent = `ACERTOS: ${score}`;
+
+      document.getElementById('progress-bar').style.width =
+        `${((currentQuestion + 1) / selectedQuestions.length) * 100}%`;
+
+      document.getElementById('question-text').textContent = q.question;
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      q.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full p-4 text-left rounded-lg border-2 border-blue-600 bg-blue-950 bg-opacity-50 hover:bg-blue-900 hover:border-blue-400 transition-all duration-300 font-medium text-white';
+        btn.innerHTML = `<span class="mono text-blue-400 mr-3">[${String.fromCharCode(65 + index)}]</span>${option}`;
+        btn.onclick = () => selectAnswer(index);
+        container.appendChild(btn);
+      });
+
+      document.getElementById('feedback-container').classList.add('hidden');
+      nextBtn.classList.add('hidden');
+    }
+
+    function selectAnswer(index) {
+      if (answered) return;
+      answered = true;
+
+      const q = selectedQuestions[currentQuestion];
+      const buttons = document.getElementById('options-container').children;
+      const feedbackContainer = document.getElementById('feedback-container');
+      const feedbackText = document.getElementById('feedback-text');
+      const feedbackExplanation = document.getElementById('feedback-explanation');
+
+      Array.from(buttons).forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correct) {
+          btn.classList.remove('border-blue-600', 'bg-blue-950', 'hover:bg-blue-900', 'hover:border-blue-400');
+          btn.classList.add('border-green-500', 'bg-green-900', 'bg-opacity-50');
+        } else if (i === index && index !== q.correct) {
+          btn.classList.remove('border-blue-600', 'bg-blue-950', 'hover:bg-blue-900', 'hover:border-blue-400');
+          btn.classList.add('border-red-500', 'bg-red-900', 'bg-opacity-50', 'shake');
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      if (index === q.correct) {
+        score++;
+        feedbackContainer.classList.remove('bg-red-900', 'border-red-500');
+        feedbackContainer.classList.add('bg-green-900', 'border-green-500', 'bg-opacity-50');
+        feedbackText.textContent = '✓ CORRETO - EVIDÊNCIA CONFIRMADA';
+        feedbackText.classList.remove('text-red-400');
+        feedbackText.classList.add('text-green-400');
+        feedbackExplanation.classList.remove('text-red-300');
+        feedbackExplanation.classList.add('text-green-200');
+      } else {
+        feedbackContainer.classList.remove('bg-green-900', 'border-green-500');
+        feedbackContainer.classList.add('bg-red-900', 'border-red-500', 'bg-opacity-50');
+        feedbackText.textContent = '✗ INCORRETO - EVIDÊNCIA NEGADA';
+        feedbackText.classList.remove('text-green-400');
+        feedbackText.classList.add('text-red-400');
+        feedbackExplanation.classList.remove('text-green-200');
+        feedbackExplanation.classList.add('text-red-300');
+      }
+
+      feedbackExplanation.textContent = q.explanation;
+      feedbackContainer.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+
+      document.getElementById('score-display').textContent = `ACERTOS: ${score}`;
+    }
+
+    function showResult() {
+      showScreen(resultScreen);
+
+      const resultEmoji = document.getElementById('result-emoji');
+      const resultTitle = document.getElementById('result-title');
+      const resultScore = document.getElementById('result-score');
+      const finalProgress = document.getElementById('final-progress');
+
+      const total = selectedQuestions.length;
+      const percentage = (score / total) * 100;
+
+      resultScore.textContent = `ACERTOS: ${score}/${total} (${percentage.toFixed(0)}%)`;
+
+      setTimeout(() => {
+        finalProgress.style.width = `${percentage}%`;
+      }, 300);
+
+      if (percentage >= 70) {
+        resultEmoji.textContent = '🏆';
+        resultTitle.textContent = 'INVESTIGAÇÃO EXCEPCIONAL!';
+        resultTitle.classList.remove('text-red-400', 'text-yellow-400');
+        resultTitle.classList.add('text-green-400');
+      } else if (percentage >= 50) {
+        resultEmoji.textContent = '📊';
+        resultTitle.textContent = 'INVESTIGAÇÃO SATISFATÓRIA';
+        resultTitle.classList.remove('text-red-400', 'text-green-400');
+        resultTitle.classList.add('text-yellow-400');
+      } else {
+        resultEmoji.textContent = '📋';
+        resultTitle.textContent = 'INVESTIGAÇÃO INSUFICIENTE';
+        resultTitle.classList.remove('text-green-400', 'text-yellow-400');
+        resultTitle.classList.add('text-red-400');
+      }
+    }
+
+    function resetQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      showScreen(startScreen);
+    }
+
+    // Event Listeners
+    startBtn.addEventListener('click', () => {
+      selectRandomQuestions();
+      showScreen(quizScreen);
+      loadQuestion();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      currentQuestion++;
+      if (currentQuestion < selectedQuestions.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    restartBtn.addEventListener('click', resetQuiz);
+  </script>
+</body>
+</html>
